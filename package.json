@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "vite",
+    "simulate": "vite --config test/simulator.config.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

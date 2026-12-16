@@ -1,4 +1,4 @@
-# doc.pth.io
+# EBE archive
 
 This project is based on [sturdy-telegram](https://github.com/royashbrook/sturdy-telegram).
 
@@ -12,30 +12,18 @@ app registration must have following permissions:
 
 See [APP_REGISTRATION.md](APP_REGISTRATION.md) for step-by-step Azure CLI commands to create and configure the app registration, including redirect URIs, API permissions, and admin consent.
 
-# additional setup for users
+## Reader access
 
-currently this is setup for each user to have access provisioned in azure storage and cosmosdb
+Use direct members of security groups for each approved index. Grant the Cosmos DB Built-in Data Reader role to the group at the container scope, for example `/dbs/ebe/colls/app_billing`. Keep the application sign-in assignment separate from data roles. Verify both when adding or removing access.
 
-## cosmosdb
+The picker checks each configured index at sign-in. A saved choice is reused only while readable. Results and search terms are kept in memory. Confirm both Search and Preferences under a restricted login.
 
-cosmosdb requires some setup. see [here](https://docs.microsoft.com/en-us/azure/cosmos-db/how-to-setup-rbac) for details. we are using the built in read only role.
+A Storage Blob Data Reader grant on the shared container covers every scan in it. Only assign it to readers approved for the entire container. Leave it off for search-only users.
 
-```ps1
-az login
-az ad user show --id user@domain.com
-# copy 'id' property from this result
-$resourceGroupName = 'rg for the cosmosdb'
-$accountName = 'name of cosmosdb'
-$readOnlyRoleDefinitionId = '00000000-0000-0000-0000-000000000001'
-$id = 'copy from result above'
-az cosmosdb sql role assignment create `
-  --account-name $accountName `
-  --resource-group $resourceGroupName `
-  --scope "/" `
-  --principal-id $id `
-  --role-definition-id $readOnlyRoleDefinitionId
-```
+## Local access tests
 
-## storage
+Run `npm ci` and `npm run simulate`. Open http://localhost:5174/ and choose an access profile. This preview uses synthetic data. Try changing indexes, revoking the current index before searching again, and toggling downloads.
 
-on storage account go into the container with the blobs and grant 'Storage Blob Data Reader' role to the user. note this permission is in IAM on the container, not on the storage account.
+With the simulator running, install Playwright locally if needed with `npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`. Run `node --test test/access.test.mjs`.
+
+For actual sign-in with the registered local redirect, run `npm run build` and `npm run preview -- --host localhost --port 8080 --strictPort`. This build uses live services.

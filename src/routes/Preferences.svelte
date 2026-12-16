@@ -1,4 +1,5 @@
 <script>
+  import IndexPicker from '../components/IndexPicker.svelte'
   import { preferences, resetPreferences } from '../stores/preferences/preferences'
   import { selectedContainer } from '../stores/containers/containers'
   import matchTypes from '../stores/preferences/matchTypes'
@@ -10,7 +11,7 @@
 </script>
 
 <section>
-  <p>Settings are saved in your browser. Use the button below to reset everything to defaults.</p>
+  <p>Field settings are saved in this browser. Search terms and results are cleared when you switch indexes or reload. Use the button below to reset everything to defaults.</p>
   <button on:click={resetPreferences}>Reset Preferences</button>
 </section>
 
@@ -18,12 +19,7 @@
   <summary>Search Fields</summary>
   <p>Configure which fields appear in search, how they match, and which show in results. The selected index below stays in sync with the home page.</p>
 
-  <label for="pref-container"><b>Index</b></label><br />
-  <select id="pref-container" bind:value={$selectedContainer}>
-    {#each Object.keys($preferences.containers) as c}
-      <option value={c}>{c}</option>
-    {/each}
-  </select>
+  <IndexPicker id="pref-container" />
 
   <table>
     <thead>

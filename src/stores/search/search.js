@@ -1,37 +1,20 @@
 import { writable } from 'svelte/store'
-import { CosmosClient } from '@azure/cosmos'
-import { login, cosmos } from '../config/config'
-import { InteractiveBrowserCredential as ibc } from '@azure/identity'
-import { dbg, expose } from '../../lib/debug'
+import { database } from '../config/database'
+import { expose } from '../../lib/debug'
 
 export const searchResults = writable(null)
 
-// Per-container result cache — in-memory for fast access, backed by localStorage for persistence
-// across page refreshes and browser restarts.
-const cache = {}
+let generation = 0
 
-const cacheKey = (containerId) => `results_${containerId}`
-
-export const clearAllCaches = () => {
-  Object.keys(cache).forEach(k => delete cache[k])
-  Object.keys(localStorage).filter(k => k.startsWith('results_')).forEach(k => localStorage.removeItem(k))
-  searchResults.set(null)
-}
-
-export const restoreOrClear = (containerId) => {
-  if (cache[containerId]) {
-    searchResults.set(cache[containerId])
-    return
+export function clearAllCaches() {
+  generation++
+  // Migrate old installations. Results now live only in the active view.
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('results_')) localStorage.removeItem(key)
   }
-  try {
-    const stored = localStorage.getItem(cacheKey(containerId))
-    if (stored) {
-      cache[containerId] = JSON.parse(stored)
-      searchResults.set(cache[containerId])
-      return
-    }
-  } catch { /* ignore malformed stored data */ }
   searchResults.set(null)
+  expose('lastQuery', null)
+  expose('lastResults', null)
 }
 
 const fe = (p) => p.expr || `c["${p.id}"]`
@@ -53,6 +36,8 @@ const buildCondition = (p) => {
 }
 
 export const getSearchResults = async (props, upperCase, containerId) => {
+  clearAllCaches()
+  const request = generation
   const searchable = props.filter(p => p.search && p.value.trim() !== '')
   if (!searchable.length) {
     searchResults.set(null)
@@ -84,46 +69,15 @@ export const getSearchResults = async (props, upperCase, containerId) => {
     })),
   }
 
-  const { endpoint, databaseId } = cosmos
-  const aadCredentials = new ibc(login)
-  const client = new CosmosClient({
-    endpoint,
-    aadCredentials,
-    retryOptions: { maxRetryAttemptCount: 0 },
-  })
-
-  // NOTE: The SDK makes a query-plan preflight POST before executing cross-partition queries.
-  // In a browser SPA, Cosmos DB CORS only allows origins — not the internal SDK headers that
-  // the query plan request requires — so that preflight always returns 400. The SDK catches it
-  // internally, falls back to standard execution, and proceeds normally. The 400 in the browser
-  // console is expected and harmless; there is no way to suppress it from the client side.
-  let items
   try {
-    const result = await client
-      .database(databaseId)
-      .container(containerId)
-      .items
+    const result = await database.container(containerId).items
       .query(query, { enableCrossPartitionQuery: true })
       .fetchAll()
-    items = result.resources
-  } catch (err) {
-    console.error('[search] fetch failed', {
-      message: err?.message,
-      code: err?.code,
-      statusCode: err?.statusCode,
-      body: err?.body,
-      substatus: err?.substatus,
-    })
-    throw err
+    if (request !== generation) return
+    expose('lastQuery', { sql: queryText, parameters: query.parameters, containerId })
+    expose('lastResults', result.resources)
+    searchResults.set(result.resources)
+  } catch (error) {
+    if (request === generation) throw error
   }
-
-  dbg('container:', containerId)
-  dbg('query:', queryText)
-  dbg('params:', query.parameters)
-  dbg('results:', items)
-  expose('lastQuery', { sql: queryText, parameters: query.parameters, containerId })
-  expose('lastResults', items)
-  cache[containerId] = items
-  try { localStorage.setItem(cacheKey(containerId), JSON.stringify(items)) } catch { /* quota exceeded */ }
-  searchResults.set(items)
 }

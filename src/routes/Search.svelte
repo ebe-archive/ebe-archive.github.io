@@ -1,6 +1,8 @@
 <script>
-  import { getSearchResults, searchResults, restoreOrClear } from '../stores/search/search'
-  import { selectedContainer } from '../stores/containers/containers'
+  import { getSearchResults, clearAllCaches } from '../stores/search/search'
+  import IndexPicker from '../components/IndexPicker.svelte'
+  import { statusOf } from '../stores/config/database'
+  import { selectedContainer, revokeIndex } from '../stores/containers/containers'
   import { preferences } from '../stores/preferences/preferences'
   import { showPrefs } from '../stores/ui/ui'
   import matchTypes from '../stores/preferences/matchTypes'
@@ -15,24 +17,30 @@
 
   $: containerPrefs = $preferences.containers[$selectedContainer] ?? []
   $: searchableProps = containerPrefs.filter(p => p.search)
-  $: if ($selectedContainer) restoreOrClear($selectedContainer)
 
   const runSearch = async () => {
-    if (!searchableProps.some(p => p.value.trim())) {
-      searchResults.set(null)
-      return
-    }
+    if (searching || !$selectedContainer) return
+    const id = $selectedContainer
     searching = true
     errorMsg = null
-    await getSearchResults(containerPrefs, $preferences.upperCase, $selectedContainer)
-      .then(() => (searching = false))
-      .catch((err) => {
-        searching = false
-        errorMsg = err?.code === 429 || err?.statusCode === 429
-          ? 'Too many requests — please wait a moment and try again.'
+    try {
+      await getSearchResults(containerPrefs, $preferences.upperCase, id)
+    } catch (err) {
+      clearAllCaches()
+      const status = statusOf(err)
+      if (status === 403) {
+        revokeIndex(id)
+        errorMsg = 'Access to ' + id + ' was denied. Check your current index before searching again.'
+      } else if (status === 401) {
+        window.location.reload()
+      } else {
+        errorMsg = status === 429
+          ? 'Too many requests. Please wait a moment and try again.'
           : 'An error occurred while searching.'
-        console.error(err)
-      })
+      }
+    } finally {
+      searching = false
+    }
   }
 
   const handleKeydown = (e) => {
@@ -118,6 +126,8 @@
   </div>
 {/if}
 
+<IndexPicker id="search-container" />
+
 {#if searchableProps.length === 0}
   <p><i>No search fields enabled. Open Preferences to configure.</i></p>
 {:else}
@@ -133,7 +143,6 @@
         placeholder="Type a value..."
         bind:value={prop.value}
         on:keydown={handleKeydown}
-        on:input={() => preferences.update(p => p)}
       />
     </div>
   {/each}

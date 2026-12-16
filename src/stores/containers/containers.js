@@ -1,27 +1,49 @@
-import { writable } from 'svelte/store'
-import { CosmosClient } from '@azure/cosmos'
-import { login, cosmos } from '../config/config'
-import { InteractiveBrowserCredential as ibc } from '@azure/identity'
+import { writable, get } from 'svelte/store'
+import { credential, database, statusOf } from '../config/database'
+import containerConfig from '../config/containerConfig'
+import { clearAllCaches } from '../search/search'
+import { clearTerms } from '../preferences/preferences'
 
-export const containers = writable(null)
+export const containers = writable([])
 export const selectedContainer = writable(null)
 
-selectedContainer.subscribe(val => {
-  if (val) localStorage.selectedContainer = val
-})
+export function selectIndex(id) {
+  const next = get(containers).includes(id) ? id : null
+  clearAllCaches()
+  clearTerms()
+  selectedContainer.set(next)
+  if (next) localStorage.selectedContainer = next
+  else localStorage.removeItem('selectedContainer')
+}
 
-export const loadContainers = async () => {
-  const { endpoint, databaseId } = cosmos
-  const aadCredentials = new ibc(login)
-  const client = new CosmosClient({ endpoint, aadCredentials })
-  const database = client.database(databaseId)
-
-  const { resources } = await database.containers.readAll().fetchAll()
-  const ids = resources.map(c => c.id).sort()
+function setAllowed(ids) {
   containers.set(ids)
-
   const saved = localStorage.selectedContainer
-  selectedContainer.set(saved && ids.includes(saved) ? saved : ids[0] ?? null)
+  selectIndex(ids.includes(saved) ? saved : ids[0])
+}
 
-  return ids
+export function revokeIndex(id) {
+  setAllowed(get(containers).filter(name => name !== id))
+}
+
+// A listing can include unreadable containers or require broader metadata access.
+// Check the same query permission as Search, without retrieving document fields.
+async function canQuery(id) {
+  try {
+    await database.container(id).items.query('SELECT TOP 1 VALUE 1 FROM c', {
+      enableCrossPartitionQuery: true,
+    }).fetchAll()
+    return true
+  } catch (error) {
+    if (statusOf(error) === 403) return false
+    throw error
+  }
+}
+
+export async function loadContainers() {
+  clearAllCaches()
+  await credential.getToken('')
+  const ids = Object.keys(containerConfig).sort()
+  const readable = await Promise.all(ids.map(canQuery))
+  setAllowed(ids.filter((_, i) => readable[i]))
 }
