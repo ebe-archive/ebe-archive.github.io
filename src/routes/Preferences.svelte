@@ -11,13 +11,13 @@
 </script>
 
 <section>
-  <p>Field settings are saved in this browser. Search terms and results are cleared when you switch indexes or reload. Use the button below to reset everything to defaults.</p>
+  <p>This browser remembers your index choice and field settings. Switching indexes or reloading clears search terms and results.</p>
   <button on:click={resetPreferences}>Reset Preferences</button>
 </section>
 
 <details open>
   <summary>Search Fields</summary>
-  <p>Configure which fields appear in search, how they match, and which show in results. The selected index below stays in sync with the home page.</p>
+  <p>Choose which fields appear in search, how they match, and which show in results.</p>
 
   <IndexPicker id="pref-container" />
 

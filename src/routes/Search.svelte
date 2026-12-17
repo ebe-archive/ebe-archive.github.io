@@ -1,6 +1,5 @@
 <script>
   import { getSearchResults, clearAllCaches } from '../stores/search/search'
-  import IndexPicker from '../components/IndexPicker.svelte'
   import { statusOf } from '../stores/config/database'
   import { selectedContainer, revokeIndex } from '../stores/containers/containers'
   import { preferences } from '../stores/preferences/preferences'
@@ -30,7 +29,7 @@
       const status = statusOf(err)
       if (status === 403) {
         revokeIndex(id)
-        errorMsg = 'Access to ' + id + ' was denied. Check your current index before searching again.'
+        errorMsg = 'Access to ' + id + ' was denied. Check your index in Preferences before searching again.'
       } else if (status === 401) {
         window.location.reload()
       } else {
@@ -125,8 +124,6 @@
     </div>
   </div>
 {/if}
-
-<IndexPicker id="search-container" />
 
 {#if searchableProps.length === 0}
   <p><i>No search fields enabled. Open Preferences to configure.</i></p>

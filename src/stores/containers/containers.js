@@ -7,19 +7,23 @@ import { clearTerms } from '../preferences/preferences'
 export const containers = writable([])
 export const selectedContainer = writable(null)
 
-export function selectIndex(id) {
-  const next = get(containers).includes(id) ? id : null
+function activateIndex(id) {
   clearAllCaches()
   clearTerms()
-  selectedContainer.set(next)
-  if (next) localStorage.selectedContainer = next
-  else localStorage.removeItem('selectedContainer')
+  selectedContainer.set(id)
+}
+
+export function selectIndex(id) {
+  if (!get(containers).includes(id)) return
+  localStorage.selectedContainer = id
+  activateIndex(id)
 }
 
 function setAllowed(ids) {
   containers.set(ids)
   const saved = localStorage.selectedContainer
-  selectIndex(ids.includes(saved) ? saved : ids[0])
+  // A temporary fallback must not replace the user's preference.
+  activateIndex(ids.includes(saved) ? saved : ids[0] ?? null)
 }
 
 export function revokeIndex(id) {
