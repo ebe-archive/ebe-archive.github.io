@@ -1,7 +1,8 @@
 <script>
   import { getSearchResults, clearAllCaches } from '../stores/search/search'
+  import IndexPicker from '../components/IndexPicker.svelte'
   import { statusOf } from '../stores/config/database'
-  import { selectedContainer, revokeIndex } from '../stores/containers/containers'
+  import { containers, selectedContainer, revokeIndex } from '../stores/containers/containers'
   import { preferences } from '../stores/preferences/preferences'
   import { showPrefs } from '../stores/ui/ui'
   import matchTypes from '../stores/preferences/matchTypes'
@@ -123,6 +124,10 @@
       </div>
     </div>
   </div>
+{/if}
+
+{#if $preferences.showIndexOnHome && $containers.length > 1 && !$showPrefs}
+  <IndexPicker id="search-container" />
 {/if}
 
 {#if searchableProps.length === 0}

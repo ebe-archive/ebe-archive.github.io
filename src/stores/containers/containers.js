@@ -13,9 +13,9 @@ function activateIndex(id) {
   selectedContainer.set(id)
 }
 
-export function selectIndex(id) {
+export function selectIndex(id, remember) {
   if (!get(containers).includes(id)) return
-  localStorage.selectedContainer = id
+  if (remember) localStorage.selectedContainer = id
   activateIndex(id)
 }
 

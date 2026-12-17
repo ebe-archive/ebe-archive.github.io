@@ -1,7 +1,7 @@
 <script>
   import IndexPicker from '../components/IndexPicker.svelte'
   import { preferences, resetPreferences } from '../stores/preferences/preferences'
-  import { selectedContainer } from '../stores/containers/containers'
+  import { containers, selectedContainer } from '../stores/containers/containers'
   import matchTypes from '../stores/preferences/matchTypes'
 
   $: fields = $preferences.containers[$selectedContainer] ?? []
@@ -11,7 +11,7 @@
 </script>
 
 <section>
-  <p>This browser remembers your index choice and field settings. Switching indexes or reloading clears search terms and results.</p>
+  <p>This browser saves field settings for each index. Switching indexes or reloading clears search terms and results.</p>
   <button on:click={resetPreferences}>Reset Preferences</button>
 </section>
 
@@ -19,7 +19,14 @@
   <summary>Search Fields</summary>
   <p>Choose which fields appear in search, how they match, and which show in results.</p>
 
-  <IndexPicker id="pref-container" />
+  <IndexPicker id="pref-container" remember>
+    <label class="home-option">
+      <input type="checkbox" bind:checked={$preferences.showIndexOnHome} /> Show on home page
+    </label>
+  </IndexPicker>
+  {#if $preferences.showIndexOnHome && $containers.length > 1}
+    <small>Choose your default index here. Switching on the home page lasts until you reload.</small>
+  {/if}
 
   <table>
     <thead>
@@ -53,6 +60,11 @@
     </tbody>
   </table>
 </details>
+
+<style>
+  .home-option { display: inline-flex; align-items: center; gap: .35rem; margin: 0; }
+  .home-option input { margin: 0; }
+</style>
 
 <details>
   <summary>Downloads</summary>

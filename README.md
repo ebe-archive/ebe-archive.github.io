@@ -16,7 +16,7 @@ See [APP_REGISTRATION.md](APP_REGISTRATION.md) for step-by-step Azure CLI comman
 
 Use direct members of security groups for each approved index. Grant the Cosmos DB Built-in Data Reader role to the group at the container scope, for example `/dbs/ebe/colls/app_billing`. Keep the application sign-in assignment separate from data roles. Verify both when adding or removing access.
 
-Choose an index in Preferences. Search opens with that index's fields if the current user can still read it. Otherwise it uses the first readable index without changing the saved choice. With no readable indexes, search is unavailable. Results and search terms are kept in memory.
+Choose an index in Preferences. Search opens with that index's fields if the current user can still read it. Otherwise it uses the first readable index without changing the saved choice. With no readable indexes, search is unavailable. Readers with multiple indexes can enable **Show on home page** in Preferences. Switching there restores each index's fields without changing the default. Results and search terms are kept in memory.
 
 A Storage Blob Data Reader grant on the shared container covers every scan in it. Only assign it to readers approved for the entire container. Leave it off for search-only users.
 

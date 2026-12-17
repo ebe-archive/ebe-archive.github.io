@@ -10,6 +10,7 @@ const buildDefaults = () =>
   )
 
 export default {
+  showIndexOnHome: false,
   upperCase: true,
   // Multi-page downloads (< 25 pages)
   suppressDownloadWarning: true,
